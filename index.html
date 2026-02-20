@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Magazzino Commerciali</title>
+
+<style>
+body {
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  margin: 0;
+  background: #f5f5f7;
+}
+
+.header {
+  padding: 15px;
+  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.search-box {
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #ddd;
+}
+
+.list {
+  padding-bottom: 80px;
+}
+
+.card {
+  background: white;
+  margin: 10px;
+  padding: 15px;
+  border-radius: 12px;
+  position: relative;
+}
+
+.qty {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: #e10600;
+  color: white;
+  font-weight: bold;
+  padding: 4px 8px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.code {
+  font-weight: bold;
+  margin-top: 20px;
+}
+
+.desc {
+  color: #666;
+  font-size: 14px;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  background: white;
+  display: flex;
+  border-top: 1px solid #ddd;
+}
+
+.tab {
+  flex: 1;
+  padding: 10px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.tab.active {
+  color: #e10600;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <input type="text" id="search" class="search-box" placeholder="Cerca articolo...">
+</div>
+
+<div id="list" class="list"></div>
+
+<div class="bottom-nav">
+  <div class="tab active" onclick="loadSheet('1302615488', this)">Copertura</div>
+  <div class="tab" onclick="loadSheet('824023373', this)">Parete</div>
+  <div class="tab" onclick="loadSheet('241494101', this)">Policarbonati</div>
+  <div class="tab" onclick="loadSheet('1357449461', this)">Lam Grecate</div>
+</div>
+
+<script>
+const fileId = "17HfI_cFM-qqYJLKfMrPvUIsN3fTanzw4Ywms3tw17Jk";
+let allData = [];
+
+async function loadSheet(gid, element) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  element.classList.add('active');
+
+  const url = `https://docs.google.com/spreadsheets/d/${fileId}/export?format=csv&gid=${gid}`;
+  const res = await fetch(url);
+  const text = await res.text();
+  const rows = text.split("\n").map(r => r.split(","));
+
+  const headers = rows[0];
+  allData = rows.slice(1).map(r => {
+    let obj = {};
+    headers.forEach((h,i)=> obj[h.trim()] = r[i]);
+    return obj;
+  });
+
+  render(allData);
+}
+
+function render(data) {
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  data.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    card.innerHTML = `
+      <div class="qty">${item["Quantità"]}</div>
+      <div class="code">${item["Codice"]}</div>
+      <div class="desc">${item["Descrizione"]}</div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+document.getElementById("search").addEventListener("input", e => {
+  const value = e.target.value.toLowerCase();
+  const filtered = allData.filter(item =>
+    item["Codice"]?.toLowerCase().includes(value) ||
+    item["Descrizione"]?.toLowerCase().includes(value)
+  );
+  render(filtered);
+});
+
+loadSheet("1302615488", document.querySelector(".tab"));
+</script>
+
+</body>
+</html>
